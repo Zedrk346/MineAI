@@ -1,16 +1,28 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hologramme</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#06121c"><title>Hologramme</title>
 <style>
-body{margin:0;background:#06121c;color:#7ff3ff;font:16px "Segoe UI",sans-serif;overflow:hidden}
+:root{--cy:#7ff3ff;--a:#5b6cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;background:radial-gradient(circle at 50% 35%,#0c2b3a,#06121c 70%);color:var(--cy);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
 video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-canvas{touch-action:none}video{transform:scaleX(-1);opacity:.5}
-div{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button,a{font:inherit;color:inherit;background:#06121ccc;border:1px solid #7ff3ff88;border-radius:8px;padding:8px 14px;text-decoration:none;cursor:pointer}
+canvas{touch-action:none}video{transform:scaleX(-1);opacity:.42;filter:blur(1px)}
+.barre{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid #7ff3ff44;border-radius:18px;background:#06121cd9;backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+button,a{font:inherit;color:inherit;background:#7ff3ff14;border:1px solid #7ff3ff55;border-radius:12px;padding:9px 13px;text-decoration:none;cursor:pointer;min-height:40px;transition:background .18s,border-color .18s}
+button:hover,a:hover{background:#7ff3ff2a;border-color:var(--cy)}
+#retour,#parler{background:linear-gradient(120deg,#5b6cff44,#7ff3ff22);font-weight:600}
+#etat{margin-left:auto;font-size:.82em;color:#a9e9f5;padding:0 6px;max-width:100%}
+@media(max-width:600px){.barre{gap:6px;padding:8px}button,a{font-size:.84em;padding:8px 11px;min-height:40px}#etat{width:100%;margin-left:0;text-align:center}}
 </style></head><body>
 <video id="v" autoplay playsinline muted></video><canvas id="c"></canvas>
-<div><a href="index.html" id="retour">Retour</a><button data-c="noyau">Noyau</button><button data-c="drone">Drone</button><button data-c="éclate">Vue éclatée</button><button data-c="rassemble">Rassembler</button><label><button id="choisir">Importer 3D</button><input id="fichier" type="file" hidden></label><button id="micro">Voix</button><span id="etat">Chargement…</span></div>
+<div class="barre"><a href="index.html" id="retour">← Retour</a><a href="index.html#vocal" id="parler">🎙️ Parler</a><button data-c="noyau">Noyau</button><button data-c="drone">Drone</button><button data-c="éclate">Vue éclatée</button><button data-c="rassemble">Rassembler</button><label><button id="choisir">Importer 3D</button><input id="fichier" type="file" hidden></label><button id="micro">Voix</button><span id="etat" role="status">Chargement…</span></div>
 <script type="module">
 const $=id=>document.getElementById(id),v=$('v'),c=$('c'),x=c.getContext('2d');
+let reg={};try{reg=JSON.parse(localStorage.getItem('reglages')||'{}')}catch{}
+const nom=(reg.nom||'MonIA').trim()||'MonIA';
+document.title=nom+' · Hologramme';
+$('retour').textContent='← Retour à '+nom;
+$('parler').textContent='🎙️ Parler à '+nom;
 const anneau=(R,h,n,axe,ox=0,oz=0)=>Array.from({length:n+1},(_,i)=>{const t=i/n*6.283,a=R*Math.cos(t),b=R*Math.sin(t),p=axe===1?[a,b,h]:axe===2?[h,a,b]:[a,h,b];return[p[0]+ox,p[1],p[2]+oz]});
 const piece=(...lignes)=>({lignes,dx:0,dy:0,tx:0,ty:0,cx:0,cy:0});
 const objets={
