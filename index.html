@@ -139,9 +139,12 @@ async function direct(q){
     r.boss=true;garder('reglages',r);return 'Bienvenue, Boss. Je te reconnais maintenant sur cet appareil.';
   }
   if(t.length>90)return null;
+  // salutations : réponse immédiate, sans le modèle
+  const salut=t.match(/^(?:hey|salut|bonjour|bonsoir|coucou|yo|hello|wesh)(?: ([a-z]+))?[\s!.?]*$/);
+  if(salut&&(!salut[1]||salut[1]===r.nom.toLowerCase()||salut[1]==='bob'))return `${t.startsWith('bonsoir')?'Bonsoir':'Salut'}${fin} ! Que puis-je faire pour toi ?`;
   if(/quelle heure|il est quelle|l heure qu il est|donne( moi)? l heure/.test(t)&&!/ (a|au|en) [a-z]{3}/.test(t))return `Il est ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${fin}.`;
   if(/(quel jour|quelle date|on est le combien|on est quel|date d aujourd)/.test(t)&&!/demain|hier|noel|anniversaire|prochain|dernier/.test(t))return `Nous sommes le ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${fin}.`;
-  if(/\bmeteo\b|quel temps (fait|va)|il va pleuvoir|temperature (dehors|qu il fait)/.test(t)){
+  if(/\bmeteo\b|quel temps (fait|va)|il va pleuvoir|temperature.*(dehors|fait)|fait.*(chaud|froid) (dehors|aujourd)/.test(t)){
     const v=q.match(/\s(?:à|a|au|sur|pour|de)\s+([A-ZÀ-Ýa-zà-ÿ' -]{2,40}?)(?:\s+(?:demain|aujourd.hui))?\s*[?.!]*$/i)?.[1];
     const ville=v&&!/^(demain|aujourd|ma |mon |ici|chez|la m[eé]t[eé]o|faire)/i.test(v)?v:'';
     try{return await meteo(ville,t.includes('demain'))}catch{return 'Je n’arrive pas à joindre le service météo. Vérifie ta connexion.'}
@@ -247,7 +250,7 @@ function moteurCpu(){
         ouvrier.onmessage=ev=>recevoir(ev.data);
         ouvrier.onerror=()=>recevoir({erreur:'le mode processeur n’a pas pu démarrer (vérifie internet).'});
       }
-      file=[];ouvrier.postMessage({messages,temperature,precharge,max:mobile?90:140});
+      file=[];ouvrier.postMessage({messages,temperature,precharge,max:mobile?70:100});
       return (async function*(){
         for(;;){
           while(!file.length)await new Promise(ok=>reveil=ok);
@@ -305,8 +308,8 @@ $('f').onsubmit=async ev=>{
     if(stop.signal.aborted)throw new DOMException('','AbortError');
     stop.signal.onabort=()=>ia.interruptGenerate();
     points(e);
-    const flux=await ia.chat.completions.create({stream:true,temperature:Number(r.temperature),max_tokens:mobile?220:512,extra_body:charge.startsWith('Qwen3')?{enable_thinking:false}:undefined,
-      messages:[{role:'system',content:`Tu t'appelles ${r.nom}. ${r.perso} ${modes[$('mode').value]} Parle naturellement, réponds en une à trois phrases courtes, sauf si on demande des détails. Ne prétends jamais être un humain. Nous sommes le ${maintenant()}.${lieu?' L’utilisateur est à '+lieu+'.':''}${r.boss?' L’utilisateur est ton créateur : appelle-le Boss.':''}\nÀ propos de l'utilisateur : ${r.memoire}`},...hist.slice(mobile?-3:-10).map(m=>({role:m.role,content:m.content.slice(0,mobile?800:4000)}))]});
+    const flux=await ia.chat.completions.create({stream:true,temperature:Number(r.temperature),max_tokens:mobile?160:280,extra_body:charge.startsWith('Qwen3')?{enable_thinking:false}:undefined,
+      messages:[{role:'system',content:`Tu t'appelles ${r.nom} : c'est TON nom, jamais celui de l'utilisateur. Si on te salue par un nom, c'est à toi qu'on parle. ${r.perso} ${modes[$('mode').value]} Parle naturellement, réponds en une à trois phrases courtes, sauf si on demande des détails. Ne prétends jamais être un humain. Nous sommes le ${maintenant()}.${lieu?' L’utilisateur est à '+lieu+'.':''}${r.boss?' L’utilisateur est ton créateur : appelle-le Boss.':''}\nÀ propos de l'utilisateur : ${r.memoire}`},...hist.slice(mobile?-3:-5).map(m=>({role:m.role,content:m.content.slice(0,mobile?800:4000)}))]});
     let brut='';
     for await(const morceau of flux){
       brut+=morceau.choices[0]?.delta?.content||'';
@@ -327,6 +330,7 @@ $('f').onsubmit=async ev=>{
   hist=hist.slice(-20);sauver();stop=null;$('envoi').textContent='Envoyer';
 };
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(!stop)$('f').requestSubmit()}};
+$('q').addEventListener('input',()=>{if(mobile&&!stop&&!moteur&&navigator.gpu)preparer({set textContent(v){}}).catch(()=>{})},{once:true});
 $('mode').replaceChildren(...Object.keys(modes).map(k=>new Option(k,k)));
 const petit=()=>matchMedia('(max-width:700px)').matches;
 const menu=ouvrir=>petit()?$('cote').classList.toggle('ouvert',ouvrir):document.body.classList.toggle('replie',!ouvrir);
