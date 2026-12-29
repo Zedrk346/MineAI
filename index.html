@@ -52,6 +52,11 @@ body.replie{padding-left:0}body.replie nav{display:none}
 #charge{position:fixed;inset:0;z-index:20;background:#0c1022;color:#eef;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
 #charge[hidden]{display:none}#charge img{width:110px;border-radius:24px;animation:pouls 1.6s ease-in-out infinite}@keyframes pouls{50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){#charge img{animation:none}}#charge button{color:#eef;background:#1b2234}
+.points{display:inline-flex;gap:5px;align-items:center;padding:12px 16px;border-radius:20px;background:#8883}
+.points i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:saut 1.2s infinite ease-in-out}.points i:nth-child(2){animation-delay:.15s}.points i:nth-child(3){animation-delay:.3s}
+@keyframes saut{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-5px)}}
+.phrase{animation:apparait .35s ease}@keyframes apparait{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.points i,.phrase{animation:none}}
 </style></head><body>
 <div id="charge"><img src="icone.png" alt=""><div id="avance" role="status">Chargement…</div><progress aria-label="Chargement"></progress><button id="passer" hidden>Continuer sans attendre</button></div>
 <nav id="cote"><button id="replier">✕ Masquer le menu</button><label>Compétence<select id="mode"></select></label><button id="camera" onclick="location.href='holo.html'">Caméra hologramme</button><button id="ouvrirNoyau">Parler au noyau</button><button id="gps">📍 Activer la localisation</button><button id="nouvelle">+ Nouvelle conversation</button><div id="liste" style="display:contents"></div></nav>
@@ -174,6 +179,18 @@ function bulle(role,texte){
   const e=document.createElement('div');e.className='m '+role;e.textContent=texte;
   $('fil').append(e);e.scrollIntoView({block:'end'});return e;
 }
+function points(e){
+  const p=document.createElement('span');p.className='points';p.setAttribute('role','status');p.setAttribute('aria-label','Réponse en cours');
+  p.append(...[1,2,3].map(()=>document.createElement('i')));e.replaceChildren(p);
+}
+// ajoute un bloc de texte d'un coup, avec un fondu, puis les bulles si la suite arrive
+function montrer(e,bloc,suite){
+  if(e.querySelector(':scope>.points'))e.querySelector(':scope>.points').remove();
+  if(!e.querySelector('.phrase'))e.textContent='';
+  const s=document.createElement('span');s.className='phrase';s.textContent=bloc;e.append(s);
+  if(suite){const t=document.createElement('div');points(t);e.append(t.firstChild)}
+  e.scrollIntoView({block:'end'});
+}
 function afficher(){
   $('fil').replaceChildren();
   hist.forEach(m=>bulle(m.role,m.content));
@@ -192,7 +209,6 @@ onmessage=async({data})=>{try{
   if(!gen){const tailles={};gen=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q4',device:'wasm',
     progress_callback:p=>{if(p.status==='progress'&&p.file.includes('onnx'))postMessage({etat:'Téléchargement du modèle : '+Math.round(p.progress)+' %'})}})}
   if(data.precharge){postMessage({fin:true});return}
-  postMessage({etat:'Je réfléchis (mode processeur, sois patient)…'});
   await gen(data.messages,{max_new_tokens:data.max||200,do_sample:data.temperature>0,temperature:data.temperature||1,
     streamer:new TextStreamer(gen.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:t=>postMessage({t})})});
   postMessage({fin:true});
@@ -210,14 +226,14 @@ function moteurCpu(){
         ouvrier.onmessage=ev=>recevoir(ev.data);
         ouvrier.onerror=()=>recevoir({erreur:'le mode processeur n’a pas pu démarrer (vérifie internet).'});
       }
-      file=[];ouvrier.postMessage({messages,temperature,precharge,max:mobile?120:200});
+      file=[];ouvrier.postMessage({messages,temperature,precharge,max:mobile?90:140});
       return (async function*(){
         for(;;){
           while(!file.length)await new Promise(ok=>reveil=ok);
           const m=file.shift();
           if(m.fin)return;
           if(m.erreur)throw new Error(m.erreur);
-          if(m.etat)info.textContent=m.etat;
+          if(m.etat&&info)info.textContent=m.etat;
           if(m.t)yield{choices:[{delta:{content:m.t}}]};
         }
       })();
@@ -256,7 +272,7 @@ $('f').onsubmit=async ev=>{
   if(stop){stop.abort();speechSynthesis.cancel();return}
   const q=$('q').value.trim();if(!q)return;
   $('q').value='';$('accueil')?.remove();if(r.voix)speechSynthesis.speak(new SpeechSynthesisUtterance(''));const montre=q.startsWith('/boss')?'/boss ••••':q;hist.push({role:'user',content:montre});bulle('user',montre);
-  const e=bulle('assistant','Je réfléchis…');let texte='',dit=0;
+  const e=bulle('assistant','');points(e);let texte='',dit=0;
   stop=new AbortController();$('envoi').textContent='Arrêter';
   try{
     const reponse=await direct(q);
@@ -266,22 +282,24 @@ $('f').onsubmit=async ev=>{
     const ia=await preparer(e);
     if(stop.signal.aborted)throw new DOMException('','AbortError');
     stop.signal.onabort=()=>ia.interruptGenerate();
-    e.textContent='Je réfléchis…';
+    points(e);
     const flux=await ia.chat.completions.create({stream:true,temperature:Number(r.temperature),max_tokens:mobile?220:512,extra_body:charge.startsWith('Qwen3')?{enable_thinking:false}:undefined,
-      messages:[{role:'system',content:`Tu t'appelles ${r.nom}. ${r.perso} ${modes[$('mode').value]} Parle naturellement, réponds juste ce qu'il faut. Ne prétends jamais être un humain. Nous sommes le ${maintenant()}.${lieu?' L’utilisateur est à '+lieu+'.':''}${r.boss?' L’utilisateur est ton créateur : appelle-le Boss.':''}\nÀ propos de l'utilisateur : ${r.memoire}`},...hist.slice(mobile?-3:-10).map(m=>({role:m.role,content:m.content.slice(0,mobile?800:4000)}))]});
+      messages:[{role:'system',content:`Tu t'appelles ${r.nom}. ${r.perso} ${modes[$('mode').value]} Parle naturellement, réponds en une à trois phrases courtes, sauf si on demande des détails. Ne prétends jamais être un humain. Nous sommes le ${maintenant()}.${lieu?' L’utilisateur est à '+lieu+'.':''}${r.boss?' L’utilisateur est ton créateur : appelle-le Boss.':''}\nÀ propos de l'utilisateur : ${r.memoire}`},...hist.slice(mobile?-3:-10).map(m=>({role:m.role,content:m.content.slice(0,mobile?800:4000)}))]});
     let brut='';
     for await(const morceau of flux){
       brut+=morceau.choices[0]?.delta?.content||'';
       texte=brut.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
-      if(texte){e.textContent=texte;e.scrollIntoView({block:'end'})}
-      const phrase=texte.slice(dit).match(/^[\s\S]*[.!?…](?=\s)/);
-      if(phrase){dire(phrase[0]);dit+=phrase[0].length}
+      const phrase=texte.slice(dit).match(/^[\s\S]*(?:[.!?…](?=\s)|\n)/);
+      if(phrase){montrer(e,phrase[0],true);dire(phrase[0]);dit+=phrase[0].length}
     }
+    e.querySelector(':scope>.points')?.remove();
+    if(texte.slice(dit))montrer(e,texte.slice(dit),false);
     dire(texte.slice(dit));
     }
   }catch(err){
     if(err.name!=='AbortError'){e.textContent='Réponse impossible : '+err.message+' Réessaie.';moteur?.unload?.().catch(()=>{});moteur=null;charge=''}
   }
+  e.querySelector(':scope>.points')?.remove();
   if(q.startsWith('/boss')){hist.pop();stop=null;$('envoi').textContent='Envoyer';return}
   if(texte)hist.push({role:'assistant',content:texte});else{hist.pop();if(stop.signal.aborted)e.textContent='Réponse arrêtée.'}
   hist=hist.slice(-20);sauver();stop=null;$('envoi').textContent='Envoyer';
