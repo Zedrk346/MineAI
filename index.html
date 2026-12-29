@@ -136,7 +136,7 @@ select,textarea{resize:vertical}
 <div id="charge"><img src="icone.png" alt=""><div id="avance">Initialisation…</div><button id="passer" hidden>Continuer</button></div>
 <div id="voile"></div>
 <nav id="cote">
-  <div class="nav-tete"><img src="icone.png" alt=""><div><strong id="navNom">MonIA</strong><small id="sousTitre">Assistant personnel</small></div><button id="replier" aria-label="Fermer le menu">✕</button></div>
+  <div class="nav-tete"><img src="icone.png" alt=""><div><strong id="navNom">MonIA</strong><small id="sousTitre">Assistant personnel</small><small id="version" style="display:block;opacity:.7;font-size:.68em">v2.1.2</small></div><button id="replier" aria-label="Fermer le menu">✕</button></div>
   <label class="nav-champ">Compétence<select id="mode"></select></label>
   <button class="nav-btn" id="ouvrirNoyau">🎙️ Parler à MonIA</button>
   <button class="nav-btn" id="camera" onclick="location.href='holo.html'">✦ Caméra hologramme</button>
@@ -163,7 +163,7 @@ select,textarea{resize:vertical}
 </form>
 <dialog id="d">
   <form method="dialog" id="fd">
-    <div class="dialog-tete"><h2>Personnaliser</h2><button type="button" onclick="$('d').close()" aria-label="Fermer">✕</button></div>
+    <div class="dialog-tete"><h2>Personnaliser <small style="font-size:.62em;color:var(--muted);font-weight:400">v2.1.2</small></h2><button type="button" onclick="$('d').close()" aria-label="Fermer">✕</button></div>
     <div class="dialog-corps">
       <div class="dialog-section">Identité &amp; âme</div>
       <label>Nom de ton IA<input id="nom" maxlength="32" placeholder="MonIA"></label>
@@ -180,6 +180,11 @@ select,textarea{resize:vertical}
       <label class="enLigne"><input id="recherche" type="checkbox"> Recherche autonome sur le web (Wikipédia, DuckDuckGo)</label>
       <label class="enLigne"><input id="offline" type="checkbox"> Autoriser le téléchargement d’un modèle local (lourd, hors ligne)</label>
       <label>Modèle local<select id="model"></select></label>
+      <div class="dialog-section">Connecteurs (logiciels tiers)</div>
+      <p style="margin:0 0 10px;font-size:.82em;color:var(--muted)">Pour gérer des logiciels à ta place (Gmail, Agenda, Notion, etc.), utilise un webhook sécurisé (Make/Zapier/n8n). MonIA enverra la demande au webhook ; le service connecté fera l’action. Aucune clé n’est écrite dans le site.</p>
+      <label>URL du webhook (optionnel)<input id="webhook" type="url" placeholder="https://..."></label>
+      <label class="enLigne"><input id="webhookAuto" type="checkbox"> Proposer l’envoi au connecteur quand je demande une action (ex. « envoie », « crée », « ajoute »)</label>
+      <button type="button" id="testerWebhook" style="font-size:.8em;padding:8px 12px">Tester le connecteur</button>
       <label>Créativité<input id="temperature" type="range" min="0" max="1.4" step="0.1"></label>
       <div class="dialog-section">Apparence</div>
       <label>Couleur<input id="couleur" type="color"></label>
@@ -209,6 +214,7 @@ select,textarea{resize:vertical}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+const VERSION='2.1.2';
 const code=new URLSearchParams(location.hash.slice(1)).get('code')||'';
 const lire=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch{return v}};
 const garder=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -216,7 +222,7 @@ const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 const soumettre=()=>$('f').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
 // ---- Réglages ----
-let r={nom:'MonIA',ame:'chaleureuse',chaleur:75,humain:true,memoireAuto:true,mode:'Discussion',perso:'',memoire:'',model:'',temperature:0.7,couleur:'#5b6cff',debit:0.96,hauteur:1.02,theme:'sombre',taille:16,voix:false,cle:'',ligne:true,recherche:true,offline:false,wiki:true,...lire('reglages',{})};
+let r={nom:'MonIA',ame:'chaleureuse',chaleur:75,humain:true,memoireAuto:true,mode:'Discussion',perso:'',memoire:'',model:'',temperature:0.7,couleur:'#5b6cff',debit:0.96,hauteur:1.02,theme:'sombre',taille:16,voix:false,cle:'',ligne:true,recherche:true,offline:false,wiki:true,webhook:'',webhookAuto:false,...lire('reglages',{})};
 let convs=lire('convs',null)||[{m:lire('hist',[])}],n=0,hist=convs[0].m,stop=null,derniereReponse='';
 if(!Array.isArray(convs)||!convs.length)convs=[{m:[]}];
 // ---- Catalogue de compétences (modes) ----
@@ -466,6 +472,7 @@ function appliquer(){
   $('vocalTitre').textContent='Parler à '+nom;
   $('vocal').setAttribute('aria-label','Parler à '+nom);
   $('sousTitre').textContent=(NOMS_AMES[r.ame]||'Assistant personnel')+' · '+(r.mode||'Discussion');
+  $('version').textContent='v'+VERSION;
   const s=document.documentElement;s.dataset.theme=r.theme;s.style.setProperty('--a',r.couleur);s.style.setProperty('--t',r.taille+'px');
   const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=r.theme==='clair'?'#f2f5fc':'#0b0f1a';
 }
@@ -643,6 +650,21 @@ function reponseSecours(q,d){
   if(/^(je suis|j ai|j ai eu|mon|ma|il m est|on m a)/.test(t))return `Je t’entends${fin()}, et ça compte pour moi. Les services en ligne sont momentanément indisponibles, mais je suis là : tu veux m’en dire plus ?`;
   return `Je n’ai pas encore de réponse fiable à « ${q.slice(0,90)} »${fin()} : les services en ligne ne répondent pas et je ne veux pas inventer. Réessaie dans quelques secondes ou reformule ta question — je reste là.`;
 }
+// ---- Connecteur vers logiciels tiers (webhook choisi par l'utilisateur) ----
+async function actionWebhook(q){
+  if(!r.webhookAuto||!/^https:\/\//.test(r.webhook||''))return null;
+  const t=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(!/\b(envoie|envoyer|ecris a|crée|cree|ajoute|ajouter|note|noter|programme|rappelle|planifie|met a jour|modifie|supprime|publie|partage)\b/.test(t))return null;
+  const c=new AbortController(),delai=setTimeout(()=>c.abort(),8000);
+  try{
+    const x=await fetch(r.webhook.trim(),{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({source:r.nom,version:VERSION,message:q,mode:r.mode})});
+    if(!x.ok)return `J’ai essayé de transmettre l’action à ton connecteur, mais il a répondu ${x.status}.`;
+    let rep='';try{const j=await x.json();rep=j.reply||j.message||j.text||''}catch{rep=await x.text()}
+    return rep?String(rep).slice(0,600):`C’est transmis à ton connecteur${fin()} ! Je te confirme dès qu’il répond.`;
+  }catch{return 'Ton connecteur n’a pas répondu (vérifie l’URL HTTPS ou les autorisations du service).'}
+  finally{clearTimeout(delai)}
+}
 // ---- Envoi principal ----
 $('f').onsubmit=async ev=>{
   ev.preventDefault();
@@ -658,7 +680,7 @@ $('f').onsubmit=async ev=>{
   let recherche=null;
   const promesseRech=(besoinRecherche(q)?chercherWeb(q):Promise.resolve(null)).catch(()=>null);
   try{
-    const reponse=await direct(q)||(appris?.length?reponseMemoire(appris):null);
+    const reponse=await direct(q)||(appris?.length?reponseMemoire(appris):null)||await actionWebhook(q);
     if(reponse){texte=reponse;e.textContent=texte;dire(texte)}
     else{
       // la recherche tourne en parallèle, mais on ne bloque jamais la réponse plus de 2,5 s
@@ -704,15 +726,16 @@ $('f').onsubmit=async ev=>{
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(!stop)soumettre()}};
 $('q').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'};
 // ---- Réglages ----
-const champs=['cle','nom','ame','chaleur','perso','memoire','model','temperature','couleur','theme','taille','timbre','debit','hauteur'];
+const champs=['cle','nom','ame','chaleur','perso','memoire','model','temperature','couleur','theme','taille','timbre','debit','hauteur','webhook'];
 const NOMS_AMES={chaleureuse:'Chaleureuse & à l’écoute',amicale:'Amie spontanée',majordome:'Majordome élégant',coach:'Coach bienveillant',philosophe:'Âme calme & profonde',humoriste:'Spirituelle & légère',professionnelle:'Claire & posée',libre:'Libre (via les traits personnels)'};
 function listeAmes(){$('ame').replaceChildren(...Object.entries(NOMS_AMES).map(([v,t])=>new Option(t,v)));$('ame').value=AMES[r.ame]!==undefined?r.ame:'chaleureuse'}
 function listeVoix(){$('timbre').replaceChildren(new Option('Automatique (la plus douce)',''),new Option('Majordome (style assistant de film)',MAJORDOME),...voixFr().map(a=>new Option(a.name,a.name)));$('timbre').value=r.timbre||''}
 function modeles(){$('model').replaceChildren(...Object.entries(catalogue).map(([v,t])=>new Option(t,v)));if(catalogue[r.model])$('model').value=r.model}
 speechSynthesis.onvoiceschanged=listeVoix;
 $('timbre').onchange=()=>{try{const u=new SpeechSynthesisUtterance('Bonjour, voici ma voix.');u.lang='fr-FR';const maj=$('timbre').value===MAJORDOME;u.voice=maj?voixHomme():voixFr().find(a=>a.name===$('timbre').value)||null;if(maj){u.pitch=voixHomme()?0.85:0.6;bip();u.text='Bonjour'+(r.boss?', Boss':'')+'. Tous les systèmes sont opérationnels.'}speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
-$('regler').onclick=()=>{listeAmes();listeVoix();modeles();champs.forEach(k=>{if(k!=='model'||r.model)$(k).value=r[k]??''});$('voix').checked=!!r.voix;$('ligne').checked=r.ligne!==false;$('recherche').checked=r.recherche!==false;$('offline').checked=!!r.offline;$('humain').checked=r.humain!==false;$('memoireAuto').checked=r.memoireAuto!==false;$('cle').closest('label').hidden=false;$('cle').value=r.cle||'';$('d').showModal()};
-$('sauver').onclick=()=>{champs.forEach(k=>r[k]=$(k).value);r.voix=$('voix').checked;r.ligne=$('ligne').checked;r.recherche=$('recherche').checked;r.offline=$('offline').checked;r.humain=$('humain').checked;r.memoireAuto=$('memoireAuto').checked;garder('reglages',r);$('d').close();appliquer();afficher();toast('Réglages enregistrés')};
+$('regler').onclick=()=>{listeAmes();listeVoix();modeles();champs.forEach(k=>{if(k!=='model'||r.model)$(k).value=r[k]??''});$('voix').checked=!!r.voix;$('ligne').checked=r.ligne!==false;$('recherche').checked=r.recherche!==false;$('offline').checked=!!r.offline;$('humain').checked=r.humain!==false;$('memoireAuto').checked=r.memoireAuto!==false;$('webhookAuto').checked=!!r.webhookAuto;$('cle').closest('label').hidden=false;$('cle').value=r.cle||'';$('d').showModal()};
+$('sauver').onclick=()=>{champs.forEach(k=>r[k]=$(k).value);r.voix=$('voix').checked;r.ligne=$('ligne').checked;r.recherche=$('recherche').checked;r.offline=$('offline').checked;r.humain=$('humain').checked;r.memoireAuto=$('memoireAuto').checked;r.webhookAuto=$('webhookAuto').checked;garder('reglages',r);$('d').close();appliquer();afficher();toast('Réglages enregistrés')};
+$('testerWebhook').onclick=async()=>{const u=$('webhook').value.trim();if(!/^https:\/\//.test(u))return toast('Entre une URL HTTPS valide');try{const x=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:r.nom,version:VERSION,test:true,message:'Test de connexion'})});toast(x.ok?'Connecteur OK ('+x.status+')':'Connecteur : erreur '+x.status)}catch{toast('Connecteur injoignable (CORS ou URL)')}};
 $('effacerMemoire').onclick=()=>{r.memoire='';garder('reglages',r);$('memoire').value='';toast('Mémoire effacée')};
 $('neuf').onclick=()=>{if(stop)return;hist=[];sauver();afficher()};
 // ---- Menu ----
