@@ -130,6 +130,9 @@ select,textarea{resize:vertical}
 @keyframes apparait{from{opacity:0;transform:translateY(2px)}}
 @keyframes monte{from{opacity:0;transform:translateY(6px)}}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;background:var(--carte2);border:1px solid var(--bord);color:var(--texte);border-radius:999px;padding:9px 16px;font-size:.85em;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+#testResult{margin:8px 0 12px;font-size:.82em;color:var(--muted);min-height:1.2em}
+#testResult.ok{color:#7ee2a8}
+#testResult.err{color:#ff9c9c}
 #toast[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -185,6 +188,7 @@ select,textarea{resize:vertical}
       <label>URL du webhook (optionnel)<input id="webhook" type="url" placeholder="https://..."></label>
       <label class="enLigne"><input id="webhookAuto" type="checkbox"> Proposer l’envoi au connecteur quand je demande une action (ex. « envoie », « crée », « ajoute »)</label>
       <button type="button" id="testerWebhook" style="font-size:.8em;padding:8px 12px">Tester le connecteur</button>
+      <div id="testResult" role="status" aria-live="polite"></div>
       <label>Créativité<input id="temperature" type="range" min="0" max="1.4" step="0.1"></label>
       <div class="dialog-section">Apparence</div>
       <label>Couleur<input id="couleur" type="color"></label>
@@ -322,7 +326,7 @@ async function json(u,ms=5500){const c=new AbortController(),t=setTimeout(()=>c.
 function combiner(...signaux){const s=signaux.filter(Boolean);if(!s.length)return undefined;if(AbortSignal.any)return AbortSignal.any(s);const c=new AbortController();for(const x of s){if(x.aborted){c.abort();break}x.addEventListener('abort',()=>c.abort(),{once:true})}return c.signal}
 function statut(t){const e=$('statut');if(!t){e.hidden=true;return}e.textContent=t;e.hidden=false}
 function pastille(t,occupe=false){const e=$('etatIa');e.textContent=t;e.classList.toggle('occupe',occupe)}
-function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+function toast(t){const e=$('toast'),d=$('d');e.textContent=t;e.hidden=false;if(d?.open){if(e.parentElement!==d){d.appendChild(e);e.style.bottom='16px';e.style.zIndex='99'}}else if(e.parentElement!==document.body){document.body.appendChild(e);e.style.bottom='';e.style.zIndex=''}clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 // ---- Heure, date, localisation, météo ----
 let pos=null,lieu='',suivi=null,villeDe=null;
 const appel=()=>r.boss?'Boss':'';
@@ -735,7 +739,7 @@ speechSynthesis.onvoiceschanged=listeVoix;
 $('timbre').onchange=()=>{try{const u=new SpeechSynthesisUtterance('Bonjour, voici ma voix.');u.lang='fr-FR';const maj=$('timbre').value===MAJORDOME;u.voice=maj?voixHomme():voixFr().find(a=>a.name===$('timbre').value)||null;if(maj){u.pitch=voixHomme()?0.85:0.6;bip();u.text='Bonjour'+(r.boss?', Boss':'')+'. Tous les systèmes sont opérationnels.'}speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
 $('regler').onclick=()=>{listeAmes();listeVoix();modeles();champs.forEach(k=>{if(k!=='model'||r.model)$(k).value=r[k]??''});$('voix').checked=!!r.voix;$('ligne').checked=r.ligne!==false;$('recherche').checked=r.recherche!==false;$('offline').checked=!!r.offline;$('humain').checked=r.humain!==false;$('memoireAuto').checked=r.memoireAuto!==false;$('webhookAuto').checked=!!r.webhookAuto;$('cle').closest('label').hidden=false;$('cle').value=r.cle||'';$('d').showModal()};
 $('sauver').onclick=()=>{champs.forEach(k=>r[k]=$(k).value);r.voix=$('voix').checked;r.ligne=$('ligne').checked;r.recherche=$('recherche').checked;r.offline=$('offline').checked;r.humain=$('humain').checked;r.memoireAuto=$('memoireAuto').checked;r.webhookAuto=$('webhookAuto').checked;garder('reglages',r);$('d').close();appliquer();afficher();toast('Réglages enregistrés')};
-$('testerWebhook').onclick=async()=>{const u=$('webhook').value.trim();if(!/^https:\/\//.test(u))return toast('Entre une URL HTTPS valide');try{const x=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:r.nom,version:VERSION,test:true,message:'Test de connexion'})});toast(x.ok?'Connecteur OK ('+x.status+')':'Connecteur : erreur '+x.status)}catch{toast('Connecteur injoignable (CORS ou URL)')}};
+$('testerWebhook').onclick=async()=>{const st=$('testResult'),b=$('testerWebhook'),u=$('webhook').value.trim();st.className='';st.textContent='';if(!u)return st.className='err',st.textContent='Colle d’abord une URL de webhook HTTPS (ex. ton URL Make/n8n), puis clique sur Tester.';if(!/^https:\/\//.test(u))return st.className='err',st.textContent='L’URL doit commencer par https://';b.disabled=true;const old=b.textContent;b.textContent='Test en cours…';st.textContent='Envoi d’une requête de test…';const c=new AbortController(),delai=setTimeout(()=>c.abort(),8000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({source:r.nom,version:VERSION,test:true,message:'Test de connexion'})});let rep='';try{const j=await x.json();rep=j.reply||j.message||j.text||''}catch{}st.className=x.ok?'ok':'err';st.textContent=x.ok?('Connecteur OK ('+x.status+')'+(rep?' · '+String(rep).slice(0,140):'')+' — clique sur « Enregistrer » pour garder l’URL.'):('Le connecteur a répondu '+x.status+'. Vérifie l’URL et les autorisations du service.');}catch(e){st.className='err';st.textContent=e.name==='AbortError'?'Le connecteur met plus de 8 s à répondre.':'Connecteur injoignable : vérifie l’URL HTTPS ou les autorisations CORS du service.';}finally{clearTimeout(delai);b.disabled=false;b.textContent=old}};
 $('effacerMemoire').onclick=()=>{r.memoire='';garder('reglages',r);$('memoire').value='';toast('Mémoire effacée')};
 $('neuf').onclick=()=>{if(stop)return;hist=[];sauver();afficher()};
 // ---- Menu ----
