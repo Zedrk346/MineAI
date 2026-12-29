@@ -159,7 +159,28 @@ function nettoyer(t){
     .replace(/\s+/g,' ').trim();
 }
 // voix choisie, sinon la plus douce disponible sur l'appareil
+// style « Majordome » : voix d'homme de l'appareil, grave et posée (pas la copie d'une vraie voix)
+const MAJORDOME='@majordome';
+const voixHomme=()=>voixFr().find(a=>/\b(henri|paul|thomas|r[eé]my|nicolas|claude|daniel|alain|jerome|jérôme|yves|maurice)\b/i.test(a.name))||null;
+// bip propre à MonIA, fabriqué par le navigateur (aucun fichier audio)
+let audio=null;
+function bip(){
+  try{
+    audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+    [[520,0],[780,.07],[1170,.14]].forEach(([f,d])=>{
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;
+      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.12,t+.1);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.18);
+      o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2);
+    });
+  }catch{}
+}
+function formule(){
+  const l=['Tout de suite','À votre service','Bien reçu','Je m’en occupe'];
+  return l[Math.floor(Math.random()*l.length)]+(r.boss?', Boss':'')+'.';
+}
 function voixDouce(){
+  if(r.timbre===MAJORDOME&&voixHomme())return voixHomme();
   const note=a=>[/natural|neural/i,/enhanced|premium|améliorée|siri/i,/vivienne|denise|audrey|amélie|amelie|aurélie/i,/google/i].reduce((n,m,i)=>n+(m.test(a.name)?[8,6,4,2][i]:0),a.lang==='fr-FR'?1:0);
   const v=voixFr();return v.find(a=>a.name===r.timbre)||v.sort((a,b)=>note(b)-note(a))[0]||null;
 }
@@ -168,7 +189,7 @@ if(!r.douce){r.douce=true;r.debit=0.92;r.hauteur=1.05;garder('reglages',r)}
 function dire(t){
   t=nettoyer(t);
   if(!t.trim()||!(r.voix||$('vocal').classList.contains('ouvert')))return;
-  const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=Number(r.debit);u.pitch=Number(r.hauteur);u.voice=voixDouce();u.volume=0.85;speechSynthesis.speak(u);
+  const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const maj=r.timbre===MAJORDOME;u.rate=maj?1:Number(r.debit);u.pitch=maj?(voixHomme()?0.85:0.6):Number(r.hauteur);u.voice=voixDouce();u.volume=0.85;speechSynthesis.speak(u);
 }
 function appliquer(){
   $('titre').textContent=document.title=r.nom;
@@ -261,9 +282,9 @@ function modeles(){
 }
 const champs=['nom','perso','memoire','model','temperature','couleur','theme','taille','timbre','debit','hauteur'];
 const voixFr=()=>speechSynthesis.getVoices().filter(a=>a.lang.startsWith('fr')).sort((a,b)=>/natural|enhanced|premium/i.test(b.name)-/natural|enhanced|premium/i.test(a.name));
-function listeVoix(){$('timbre').replaceChildren(new Option('Automatique (la plus douce)',''),...voixFr().map(a=>new Option(a.name,a.name)));$('timbre').value=r.timbre||''}
+function listeVoix(){$('timbre').replaceChildren(new Option('Automatique (la plus douce)',''),new Option('Majordome (style assistant de film)',MAJORDOME),...voixFr().map(a=>new Option(a.name,a.name)));$('timbre').value=r.timbre||''}
 speechSynthesis.onvoiceschanged=listeVoix;
-$('timbre').onchange=()=>{const u=new SpeechSynthesisUtterance('Bonjour, voici ma voix.');u.lang='fr-FR';u.voice=voixFr().find(a=>a.name===$('timbre').value)||null;speechSynthesis.cancel();speechSynthesis.speak(u)};
+$('timbre').onchange=()=>{const u=new SpeechSynthesisUtterance('Bonjour, voici ma voix.');u.lang='fr-FR';const maj=$('timbre').value===MAJORDOME;u.voice=maj?voixHomme():voixFr().find(a=>a.name===$('timbre').value)||null;if(maj){u.pitch=voixHomme()?0.85:0.6;bip();u.text='Bonjour'+(r.boss?', Boss':'')+'. Tous les systèmes sont opérationnels.'}speechSynthesis.cancel();speechSynthesis.speak(u)};
 $('regler').onclick=()=>{listeVoix();champs.forEach(k=>{if(k!=='model'||r.model)$(k).value=r[k]});$('voix').checked=r.voix;$('wiki').checked=r.wiki!==false;$('d').showModal()};
 $('d').onclose=()=>{champs.forEach(k=>r[k]=$(k).value);r.voix=$('voix').checked;r.wiki=$('wiki').checked;garder('reglages',r);appliquer()};
 $('neuf').onclick=()=>{if(stop)return;hist=[];sauver();afficher()};
@@ -272,6 +293,7 @@ $('f').onsubmit=async ev=>{
   if(stop){stop.abort();speechSynthesis.cancel();return}
   const q=$('q').value.trim();if(!q)return;
   $('q').value='';$('accueil')?.remove();if(r.voix)speechSynthesis.speak(new SpeechSynthesisUtterance(''));const montre=q.startsWith('/boss')?'/boss ••••':q;hist.push({role:'user',content:montre});bulle('user',montre);
+  if(r.timbre===MAJORDOME&&!q.startsWith('/boss')){bip();dire(formule())}
   const e=bulle('assistant','');points(e);let texte='',dit=0;
   stop=new AbortController();$('envoi').textContent='Arrêter';
   try{
