@@ -17,14 +17,13 @@ Le nom est **personnalisable** : bouton **Personnaliser (⚙)** → *Nom de ton 
 - **Recherche autonome** : l'assistant décide seul quand vérifier un fait, interroge Wikipédia (FR/EN) et DuckDuckGo en parallèle, met en cache les résultats 15 min et affiche les sources cliquables sous la réponse.
 - **Chaîne de secours** : réponses instantanées → Groq (si clé fournie) → service de dialogue gratuit sans clé (streaming, aucune inscription) → modèle local (optionnel) → synthèse des sources vérifiées. Aucune clé n'est nécessaire pour discuter ; une réponse est toujours fournie, même hors ligne.
 - **Vocal « Parler à {nom} »** : écoute continue avec reconnaissance de la parole, transcription en direct, réponse parlée (synthèse vocale), orbe animé, réécoute et repli « Écrire à la place » si le micro est refusé.
-- **Connecteurs (logiciels tiers)** : dans *Personnaliser*, renseigne une URL de **webhook HTTPS** (Make, Zapier, n8n ou service personnel). Sur une demande d'action (« envoie… », « crée… », « ajoute… »), MonIA transmet la demande au webhook qui agit sur tes comptes. Aucun mot de passe ni jeton n'est stocké dans le site ; l'autorisation reste dans le service tiers. Détails et limites dans `HARNAIS-AGENTIQUE.md` (section 11).
 - **Caméra hologramme** (`holo.html`) : suivi des mains, gestes, zoom/rotation, import de modèles 3D OBJ/STL/GLB.
 - **Mobile fiable** : aucun préchargement bloquant, pas de téléchargement de modèle lourd par défaut sur téléphone, timeouts courts, historique allégé, interfaces tactiles et `safe-area` iOS.
 - **Confidentialité** : tous les réglages et conversations restent dans `localStorage` du navigateur. La clé Groq éventuelle n'est jamais écrite dans le code du site.
 
 ## Hébergement GitHub Pages
 
-Le dossier ne contient que des fichiers statiques avec des chemins relatifs (`index.html`, `holo.html`, `icone.png`) : il fonctionne directement sur `https://<pseudo>.github.io/<depot>/` et depuis n'importe quel sous-dossier.
+Le dossier contient les fichiers statiques avec des chemins relatifs (`index.html`, `holo.html`, `icone.png`) : il fonctionne directement sur `https://<pseudo>.github.io/<depot>/` et depuis n'importe quel sous-dossier.
 
 1. Déposer les fichiers à la racine du dépôt GitHub.
 2. **Settings → Pages → Build and deployment → Source : GitHub Actions**.
@@ -37,9 +36,10 @@ Pour un test local : ouvrir `index.html` directement ou servir le dossier avec n
 
 | Fichier | Rôle |
 | --- | --- |
-| `index.html` | Interface, réglages, recherche autonome, moteurs de réponse, vocal, connecteurs |
+| `index.html` | Interface, réglages, recherche autonome, moteurs de réponse, vocal |
 | `holo.html` | Hologramme caméra / gestes / modèles 3D |
 | `icone.png` | Icône du site et de l'app iOS |
-| `HARNAIS-AGENTIQUE.md` | Harnais agentique : boucle, outils, garde-fous, connecteurs |
+| `HARNAIS-AGENTIQUE.md` | Harnais agentique : boucle, outils, garde-fous |
+| `VINTED-MONITOR.md` | Système de gestion du bot Vinted Monitor (surveillance des annonces Vinted + alertes Discord) |
 | `.github/workflows/deploy.yml` | Publication automatique sur GitHub Pages |
 | `.nojekyll` | Compatibilité GitHub Pages |

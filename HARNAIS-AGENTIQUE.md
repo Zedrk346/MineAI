@@ -104,26 +104,7 @@ Règle : toujours produire une réponse utile ; jamais laisser un indicateur "R�
 - Recherche : inclure la réponse puis les sources.
 - Vocal : texte prononçable (nettoyé des symboles/code/URL).
 
-## 11. Connexion à des logiciels tiers (limite importante)
-
-**En l'état (site statique GitHub Pages), MonIA ne peut pas se connecter toute seule à tes logiciels privés ni les gérer à ta place.**  
-Pourquoi : gérer Gmail, Calendar, Notion, WhatsApp, Slack, etc. demande des autorisations (OAuth), des clés secrètes, des jetons d'accès et souvent un serveur qui exécute des actions en arrière-plan. Mettre ces secrets dans une page web publique serait dangereux.
-
-**Ce que MonIA peut faire aujourd'hui :**
-- rechercher sur le web, météo, localisation, heure/date, calcul ;
-- discuter, rédiger, coder, traduire, planifier (texte) ;
-- parler/écouter (voix du navigateur) ;
-- retenir localement ce que tu lui confies.
-
-**Pour gérer de vrais logiciels à ta place (étape suivante, sécurisée) :**
-1. Ajouter un petit backend (ex. serveur/worker) qui garde les secrets.
-2. Connecter les services via OAuth officiel (Google, Microsoft, etc.).
-3. Définir des actions autorisées (lire mails, créer événement, envoyer message…) avec confirmation avant chaque action sensible.
-4. Journaliser les actions (quoi, quand, sur quel compte) et permettre la révocation.
-
-Alternative simple sans coder un backend : brancher MonIA à un **webhook** Make/Zapier/n8n que tu contrôles (un connecteur = une URL). C'est la voie la plus réaliste pour une app statique.
-
-## 12. Indicateurs de qualité (à observer)
+## 11. Indicateurs de qualité (à observer)
 
 - Temps au premier texte affiché (objectif : < 1 s pour direct, < 3 s pour en ligne).
 - Taux de réponses non vides (objectif : 100%).
