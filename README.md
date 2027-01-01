@@ -40,6 +40,5 @@ Pour un test local : ouvrir `index.html` directement ou servir le dossier avec n
 | `holo.html` | Hologramme caméra / gestes / modèles 3D |
 | `icone.png` | Icône du site et de l'app iOS |
 | `HARNAIS-AGENTIQUE.md` | Harnais agentique : boucle, outils, garde-fous |
-| `VINTED-MONITOR.md` | Système de gestion du bot Vinted Monitor (surveillance des annonces Vinted + alertes Discord) |
 | `.github/workflows/deploy.yml` | Publication automatique sur GitHub Pages |
 | `.nojekyll` | Compatibilité GitHub Pages |
