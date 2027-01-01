@@ -1,4 +1,4 @@
-# MonIA v2.1.2 — Assistant personnel intelligent
+# MonIA v2.2.0 — Assistant personnel intelligent
 
 **MonIA** est une application web statique (PC & iOS/Android, installable sur l'écran d'accueil) inspirée de [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) : *une IA personnelle, sur tes appareils*, sans serveur à héberger.
 
@@ -19,6 +19,10 @@ Le nom est **personnalisable** : bouton **Personnaliser (⚙)** → *Nom de ton 
 - **Vocal « Parler à {nom} »** : écoute continue avec reconnaissance de la parole, transcription en direct, réponse parlée (synthèse vocale), orbe animé, réécoute et repli « Écrire à la place » si le micro est refusé.
 - **Caméra hologramme** (`holo.html`) : suivi des mains, gestes, zoom/rotation, import de modèles 3D OBJ/STL/GLB.
 - **Mobile fiable** : aucun préchargement bloquant, pas de téléchargement de modèle lourd par défaut sur téléphone, timeouts courts, historique allégé, interfaces tactiles et `safe-area` iOS.
+- **Voix** : toutes les voix installées sur l'appareil sont listées dans *Personnaliser → Voix* (groupes « Voix françaises » et « Autres voix »). Pour en ajouter, installez des voix dans les paramètres système (Windows / iOS / Android), puis rechargez la page.
+- **Installable (PWA)** : `manifest.webmanifest` + `sw.js` permettent d'installer MonIA sur PC/Android via le bouton **📲 Installer MonIA** (sur iPhone : *Partager → Sur l'écran d'accueil*), avec ouverture plein écran et cache hors ligne des fichiers du site.
+- **Sauvegarde** : *Personnaliser → Sauvegarde* exporte tes réglages, conversations et mémoire en JSON et permet de les réimporter sur un autre appareil ou navigateur.
+- **Actions sur les messages** : copier une réponse, régénérer la dernière réponse, continuer une réponse coupée et modifier/renvoyer un message.
 - **Confidentialité** : tous les réglages et conversations restent dans `localStorage` du navigateur. La clé Groq éventuelle n'est jamais écrite dans le code du site.
 
 ## Hébergement GitHub Pages
@@ -39,6 +43,8 @@ Pour un test local : ouvrir `index.html` directement ou servir le dossier avec n
 | `index.html` | Interface, réglages, recherche autonome, moteurs de réponse, vocal |
 | `holo.html` | Hologramme caméra / gestes / modèles 3D |
 | `icone.png` | Icône du site et de l'app iOS |
+| `manifest.webmanifest` | Manifeste PWA (installation, icône, plein écran) |
+| `sw.js` | Service worker : cache hors ligne des fichiers du site |
 | `HARNAIS-AGENTIQUE.md` | Harnais agentique : boucle, outils, garde-fous |
 | `.github/workflows/deploy.yml` | Publication automatique sur GitHub Pages |
 | `.nojekyll` | Compatibilité GitHub Pages |
