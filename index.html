@@ -439,23 +439,29 @@ async function chercherWeb(q){
 // ---- Voix & synthèse ----
 function nettoyer(t){return t.replace(/```[\s\S]*?(```|$)/g,' (code affiché à l’écran) ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' lien ').replace(/^\s*(?:[-*•+>]|#+)\s+/gm,'').replace(/(\d)\s*[×*]\s*(?=\d)/g,'$1 fois ').replace(/(\d)\s*\+\s*(?=\d)/g,'$1 plus ').replace(/\s*=\s*/g,' égale ').replace(/[\p{Extended_Pictographic}\uFE0F\u200D*_#`~|<>{}\[\]\\^•→←⇒–—]/gu,' ').replace(/\s+/g,' ').trim()}
 const MAJORDOME='@majordome';
-const voixFr=()=>{try{return speechSynthesis.getVoices().filter(a=>a.lang.startsWith('fr')).sort((a,b)=>/natural|enhanced|premium/i.test(b.name)-/natural|enhanced|premium/i.test(a.name))}catch{return[]}};
-const voixHomme=()=>voixFr().find(a=>/\b(henri|paul|thomas|remy|nicolas|claude|daniel|alain|jerome|yves|maurice)\b/i.test(a.name))||null;
+const toutesVoix=()=>{try{return speechSynthesis.getVoices().slice().sort((a,b)=>(a.lang||'').localeCompare(b.lang||'')||a.name.localeCompare(b.name))}catch{return[]}};
+const voixFr=()=>toutesVoix().filter(a=>(a.lang||'').toLowerCase().startsWith('fr')).sort((a,b)=>/natural|enhanced|premium|online/i.test(b.name)-/natural|enhanced|premium|online/i.test(a.name));
+const voixHomme=()=>voixFr().find(a=>/\b(henri|paul|thomas|remy|nicolas|claude|daniel|alain|jerome|yves|maurice|guy|jacques|pierre|male|homme)\b/i.test(a.name))||toutesVoix().find(a=>/male|homme|\b(henri|paul|thomas|daniel|guy)\b/i.test(a.name))||null;
 let audio=null;
 function bip(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[[520,0],[780,.07],[1170,.14]].forEach(([f,d])=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.12,t+.1);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)})}catch{}}
 function formule(){return ['Tout de suite','À votre service','Bien reçu','Je m’en occupe'][Math.floor(Math.random()*4)]+(r.boss?', Boss':'')+'.'}
 function voixDouce(){
   if(r.timbre===MAJORDOME&&voixHomme())return voixHomme();
-  const note=a=>[/natural|neural/i,/enhanced|premium|améliorée|siri/i,/vivienne|denise|audrey|amélie|amelie|aurélie/i,/google/i].reduce((v,m,i)=>v+(m.test(a.name)?[8,6,4,2][i]:0),a.lang==='fr-FR'?1:0);
-  const v=voixFr();return v.find(a=>a.name===r.timbre)||v.sort((a,b)=>note(b)-note(a))[0]||null;
+  const note=a=>[/natural|neural|online/i,/enhanced|premium|améliorée|siri/i,/vivienne|denise|audrey|amélie|amelie|aurélie|eloise/i,/google/i].reduce((v,m,i)=>v+(m.test(a.name)?[8,6,4,2][i]:0),(a.lang||'').toLowerCase().startsWith('fr')?2:0);
+  const v=toutesVoix();
+  const choix=v.find(a=>a.name===r.timbre);
+  if(choix)return choix;
+  const fr=voixFr();
+  return fr.sort((a,b)=>note(b)-note(a))[0]||v.sort((a,b)=>note(b)-note(a))[0]||null;
 }
 function dire(t){
   t=nettoyer(t);
   if(!t.trim()||!(r.voix||$('vocal').classList.contains('ouvert')))return;
   try{
-    const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const maj=r.timbre===MAJORDOME;
+    const v=voixDouce();
+    const u=new SpeechSynthesisUtterance(t);u.lang=v?.lang||'fr-FR';const maj=r.timbre===MAJORDOME;
     u.rate=maj?1:Number(r.debit);u.pitch=maj?(voixHomme()?0.85:0.6):Number(r.hauteur);
-    u.voice=voixDouce();u.volume=0.9;speechSynthesis.speak(u);
+    if(v)u.voice=v;u.volume=0.9;speechSynthesis.speak(u);
     if($('vocal').classList.contains('ouvert'))$('dit').textContent='« '+t.slice(0,260)+(t.length>260?'…':'')+' »';
   }catch{}
 }
@@ -709,7 +715,18 @@ $('q').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(1
 const champs=['cle','nom','ame','chaleur','perso','memoire','model','temperature','couleur','theme','taille','timbre','debit','hauteur'];
 const NOMS_AMES={chaleureuse:'Chaleureuse & à l’écoute',amicale:'Amie spontanée',majordome:'Majordome élégant',coach:'Coach bienveillant',philosophe:'Âme calme & profonde',humoriste:'Spirituelle & légère',professionnelle:'Claire & posée',libre:'Libre (via les traits personnels)'};
 function listeAmes(){$('ame').replaceChildren(...Object.entries(NOMS_AMES).map(([v,t])=>new Option(t,v)));$('ame').value=AMES[r.ame]!==undefined?r.ame:'chaleureuse'}
-function listeVoix(){$('timbre').replaceChildren(new Option('Automatique (la plus douce)',''),new Option('Majordome (style assistant de film)',MAJORDOME),...voixFr().map(a=>new Option(a.name,a.name)));$('timbre').value=r.timbre||''}
+function listeVoix(){
+  const v=toutesVoix();
+  const fr=v.filter(a=>(a.lang||'').toLowerCase().startsWith('fr'));
+  const autres=v.filter(a=>!(a.lang||'').toLowerCase().startsWith('fr'));
+  const sel=$('timbre');
+  sel.replaceChildren();
+  sel.append(new Option('Automatique (la plus douce)',''), new Option('Majordome (style assistant de film)',MAJORDOME));
+  const ajouter=(label,liste)=>{if(!liste.length)return;const g=document.createElement('optgroup');g.label=label;liste.forEach(a=>g.append(new Option(a.name+' — '+a.lang,a.name)));sel.append(g);};
+  ajouter('Voix françaises ('+fr.length+')',fr);
+  ajouter('Autres voix ('+autres.length+')',autres);
+  if(r.timbre&&[...sel.options].some(o=>o.value===r.timbre))sel.value=r.timbre; else sel.value='';
+}
 function modeles(){$('model').replaceChildren(...Object.entries(catalogue).map(([v,t])=>new Option(t,v)));if(catalogue[r.model])$('model').value=r.model}
 speechSynthesis.onvoiceschanged=listeVoix;
 $('timbre').onchange=()=>{try{const u=new SpeechSynthesisUtterance('Bonjour, voici ma voix.');u.lang='fr-FR';const maj=$('timbre').value===MAJORDOME;u.voice=maj?voixHomme():voixFr().find(a=>a.name===$('timbre').value)||null;if(maj){u.pitch=voixHomme()?0.85:0.6;bip();u.text='Bonjour'+(r.boss?', Boss':'')+'. Tous les systèmes sont opérationnels.'}speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
