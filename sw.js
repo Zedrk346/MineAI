@@ -1,4 +1,4 @@
-﻿const CACHE = 'monia-v2.2.0';
+﻿const CACHE = 'monia-v2.3.0';
 const ASSETS = [
   './',
   './index.html',

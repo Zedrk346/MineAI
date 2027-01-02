@@ -1,4 +1,4 @@
-# MonIA v2.2.0 — Assistant personnel intelligent
+# MonIA v2.3.0 — Assistant personnel intelligent
 
 **MonIA** est une application web statique (PC & iOS/Android, installable sur l'écran d'accueil) inspirée de [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) : *une IA personnelle, sur tes appareils*, sans serveur à héberger.
 
@@ -23,6 +23,7 @@ Le nom est **personnalisable** : bouton **Personnaliser (⚙)** → *Nom de ton 
 - **Installable (PWA)** : `manifest.webmanifest` + `sw.js` permettent d'installer MonIA sur PC/Android via le bouton **📲 Installer MonIA** (sur iPhone : *Partager → Sur l'écran d'accueil*), avec ouverture plein écran et cache hors ligne des fichiers du site.
 - **Sauvegarde** : *Personnaliser → Sauvegarde* exporte tes réglages, conversations et mémoire en JSON et permet de les réimporter sur un autre appareil ou navigateur.
 - **Actions sur les messages** : copier une réponse, régénérer la dernière réponse, continuer une réponse coupée et modifier/renvoyer un message.
+- **Fichiers joints** : bouton 📎 dans la barre de message pour joindre un ou plusieurs fichiers (25 Mo max par fichier). MonIA lit le contenu des fichiers texte/code/CSV/JSON/MD, extrait le texte des PDF (quand il est sélectionnable), récupère durée/dimensions et un aperçu pour les images/vidéos/audio, et transcrit l'audio (si une clé Groq est renseignée dans *Personnaliser*). Le contenu extrait est transmis à l'IA pour analyse/résumé. (Sans clé ni modèle multimodal, MonIA affiche et résume les métadonnées et le texte extrait, sans analyser le son ni les pixels.)
 - **Confidentialité** : tous les réglages et conversations restent dans `localStorage` du navigateur. La clé Groq éventuelle n'est jamais écrite dans le code du site.
 
 ## Hébergement GitHub Pages
